@@ -160,6 +160,19 @@ install(DIRECTORY
 #############################
 # Test Block [BEGIN] #
 if(BUILD_TESTING)
+  find_package(ament_cmake_gtest REQUIRED)
+  # The composer is part of its node, not of the library.
+  ament_add_gtest(test_robot_driver_ros
+    test/test_robot_driver_ros.cpp
+    src/sas_robot_driver_ros_composer.cpp
+    TIMEOUT 120)
+  target_include_directories(test_robot_driver_ros PRIVATE src)
+  target_link_libraries(test_robot_driver_ros
+    dqrobotics
+    dqrobotics-interface-json11
+    ${PROJECT_NAME}
+    Eigen3::Eigen
+    )
   find_package(ament_cmake_pytest REQUIRED)
   ament_add_pytest_test(test_robot_driver_client_server test/test_robot_driver_client_server.py TIMEOUT 120)
 endif()

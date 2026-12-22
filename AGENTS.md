@@ -27,12 +27,15 @@ controller sends commands and reads state), both bound to a shared
 - `scripts/` — executable Python example scripts (installed with execute perms)
 - `launch/` — example launch files
 - `pybind11/` — git submodule (pybind11, branch `v3.0`)
+- `test/` — `test_robot_driver_ros.cpp` (the topics without Python bindings, the
+  control loop with a fake driver, the composer with fake robots) and
+  `test_robot_driver_client_server.py` (the Python bindings)
 - `docker/` — Dockerfile + compose used by CI for the build/test run
 
 ## Build, run, verify
 
-There is no local test suite; verification is "it builds and the example
-script runs". All builds happen inside the prebuilt SmartArmStack image
+`colcon test` runs the tests in `test/`, which need no robot. All builds
+happen inside the prebuilt SmartArmStack image
 `murilomarinho/sas:jazzy`, which provides `ros2`, `colcon`, `Eigen3`,
 `-ldqrobotics`, and the sibling SAS packages.
 
@@ -82,8 +85,10 @@ fails if any of them fails. Make sure changes keep that flow green.
   (`MODE_BLACKLIST_FLAG`, e.g. `JOINT_CONTROL`) to disable functionality
   from the client side — the watchdog commander node uses this.
 - `RobotDriverROS` wraps any `sas::RobotDriver` with the ROS control loop
-  (`control_loop()`) and an optional watchdog
-  (`RobotDriverROSConfiguration::watchdog_period_in_seconds`; <= 0 disables).
+  (`control_loop()`). Its watchdog starts with the first
+  `send_watchdog_trigger()` of a client, which also sets the period and the
+  maximum delay; `RobotDriverROSConfiguration::watchdog_period_in_seconds` is
+  not used.
 - `RobotDriverROSComposer` composes multiple clients into one driver
   (concatenating joint limits, or overriding them from a robot parameter
   file). CoppeliaSim support was moved out to `sas_robot_driver_coppeliasim`
@@ -125,10 +130,10 @@ Nodes read configuration via `sas::get_ros_parameter(node, name, value)`
 - When changing `CMakeLists.txt`, note the pybind11 import block marked
   `pybind11 import block [BEGIN]/[END]` is copied across the SAS repos —
   keep its delimiters intact.
-- Python is linted with `ament_flake8` / `ament_pep257` (declared in
-  `package.xml` as test deps); no `.flake8` override file is present.
-- No unit tests exist in this package; don't add test frameworks unless
-  asked.
+- Python is linted with ruff and pyright by the
+  [sas_devel](https://github.com/MarinhoLab/sas_devel) workspace.
+- Add a test for new behaviour. Each test uses a topic prefix of its own, and
+  repeats its messages until they arrive.
 
 ## Git
 

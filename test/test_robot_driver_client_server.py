@@ -227,3 +227,21 @@ def test_enabled_queries(rclpy_context):
                 and server.is_enabled(Functionality.PositionControl))
 
     assert _wait_until(both_enabled, client_node, server_node)
+
+
+def test_default_prefix_is_the_node_name(rclpy_context):
+    client_node = rclcpp_Node("rd_client_node_default")
+    server_node = rclcpp_Node("rd_server_node_default")
+    server = RobotDriverServer(server_node)
+    client = RobotDriverClient(client_node, "rd_server_node_default")
+    assert RobotDriverClient(client_node).get_topic_prefix() == "rd_client_node_default"
+
+    q = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6]
+
+    def both_enabled():
+        client.send_target_joint_positions(q)
+        _prime(server, q)
+        return client.is_enabled() and server.is_enabled()
+
+    assert _wait_until(both_enabled, client_node, server_node)
+    assert _close(server.get_target_joint_positions(), q)
