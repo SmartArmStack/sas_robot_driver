@@ -3,7 +3,7 @@
 <package format="3">
   <name>sas_robot_driver</name>
   <version>0.0.0</version>
-  <description>The sas_conversions package for ROS2</description>
+  <description>The sas_robot_driver package for ROS2</description>
   <maintainer email="murilomarinho@ieee.org">Murilo M. Marinho</maintainer>
   <license>LGPLv3</license>
 
