@@ -39,8 +39,8 @@ script runs". All builds happen inside the prebuilt SmartArmStack image
 Quick check (what CI runs):
 
 ```bash
-docker compose build -f docker/compose.yml
-docker compose up -f docker/compose.yml
+docker compose -f docker/compose.yml build
+docker compose -f docker/compose.yml up --abort-on-container-failure
 # or the one-shot version from the README:
 docker run --rm murilomarinho/sas:jazzy /bin/bash -c "ros2 launch sas_robot_driver composer_example_launch.py"
 ```
@@ -63,8 +63,9 @@ ros2 run sas_robot_driver sas_robot_driver_interface_example.py
 ```
 
 CI (`.github/workflows/build.yml`) does `docker compose build` then
-`docker compose up`, which builds with `colcon` and runs the Python
-interface example. Make sure changes keep that flow green.
+`docker compose up --abort-on-container-failure`, which builds with `colcon`,
+runs the tests (also with sanitizers) and the Python interface example, and
+fails if any of them fails. Make sure changes keep that flow green.
 
 ## Architecture notes
 
