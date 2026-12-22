@@ -64,12 +64,20 @@ Eigen::VectorXd RobotDriverROSComposer::get_joint_positions()
 
 void RobotDriverROSComposer::set_target_joint_positions(const Eigen::VectorXd& set_target_joint_positions_rad)
 {
-    int accumulator = 0;
+    // Checked before anything is sent. A segment beyond the end of the vector would command a robot to whatever
+    // is in memory there.
+    const Eigen::Index number_of_joints = get_joint_positions().size();
+    if (set_target_joint_positions_rad.size() != number_of_joints)
+        throw std::runtime_error("RobotDriverROSComposer::set_target_joint_positions::Expected " +
+                                 std::to_string(number_of_joints) + " joint positions, got " +
+                                 std::to_string(set_target_joint_positions_rad.size()) + ".");
+
+    Eigen::Index accumulator = 0;
     for (const auto& interface : robot_driver_clients_)
     {
-        interface->send_target_joint_positions(
-            set_target_joint_positions_rad.segment(accumulator, interface->get_joint_positions().size()));
-        accumulator += interface->get_joint_positions().size();
+        const Eigen::Index interface_joints = interface->get_joint_positions().size();
+        interface->send_target_joint_positions(set_target_joint_positions_rad.segment(accumulator, interface_joints));
+        accumulator += interface_joints;
     }
 }
 
