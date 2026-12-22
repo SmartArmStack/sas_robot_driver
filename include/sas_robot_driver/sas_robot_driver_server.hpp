@@ -228,14 +228,14 @@ public:
     /**
      * @brief Get the configured watchdog period in seconds.
      *
-     * @return double Watchdog period in seconds.
+     * @return double Watchdog period in seconds, or 0 before the first watchdog trigger.
      */
     double get_watchdog_period() const;
 
     /**
      * @brief Get the configured maximum acceptable delay for the watchdog in seconds.
      *
-     * @return double Maximum acceptable delay in seconds.
+     * @return double Maximum acceptable delay in seconds, or 0 before the first watchdog trigger.
      */
     double get_watchdog_maximum_acceptable_delay() const;
 

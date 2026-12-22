@@ -135,38 +135,41 @@ RobotDriverServer::RobotDriverServer(const std::shared_ptr<rclcpp::Node>& node, 
       node_prefix_(topic_prefix == "GET_FROM_NODE" ? node->get_name() : topic_prefix),
       currently_active_functionality_(RobotDriver::Functionality::None),
       shutdown_signal_{false},
-      watchdog_enabled_{false}
+      watchdog_trigger_status_{false},
+      watchdog_enabled_{false},
+      watchdog_period_in_seconds_{0.0},
+      watchdog_maximum_acceptable_delay_in_seconds_{0.0}
 {
-    RCLCPP_INFO_STREAM_ONCE(node->get_logger(), "::Initializing RobotDriverServer with prefix " + topic_prefix);
+    RCLCPP_INFO_STREAM_ONCE(node->get_logger(), "::Initializing RobotDriverServer with prefix " + node_prefix_);
 
     publisher_joint_states_ =
-        node->create_publisher<sensor_msgs::msg::JointState>(topic_prefix + "/get/joint_states", 1);
+        node->create_publisher<sensor_msgs::msg::JointState>(node_prefix_ + "/get/joint_states", 1);
     publisher_joint_limits_min_ =
-        node->create_publisher<std_msgs::msg::Float64MultiArray>(topic_prefix + "/get/joint_positions_min", 1);
+        node->create_publisher<std_msgs::msg::Float64MultiArray>(node_prefix_ + "/get/joint_positions_min", 1);
     publisher_joint_limits_max_ =
-        node->create_publisher<std_msgs::msg::Float64MultiArray>(topic_prefix + "/get/joint_positions_max", 1);
+        node->create_publisher<std_msgs::msg::Float64MultiArray>(node_prefix_ + "/get/joint_positions_max", 1);
     publisher_home_state_ =
-        node->create_publisher<std_msgs::msg::Int32MultiArray>(topic_prefix + "/get/home_states", 1);
+        node->create_publisher<std_msgs::msg::Int32MultiArray>(node_prefix_ + "/get/home_states", 1);
 
     subscriber_target_joint_positions_ = node->create_subscription<std_msgs::msg::Float64MultiArray>(
-        topic_prefix + "/set/target_joint_positions", 1,
+        node_prefix_ + "/set/target_joint_positions", 1,
         std::bind(&RobotDriverServer::_callback_target_joint_positions, this, _1));
     subscriber_target_joint_velocities_ = node->create_subscription<std_msgs::msg::Float64MultiArray>(
-        topic_prefix + "/set/target_joint_velocities", 1,
+        node_prefix_ + "/set/target_joint_velocities", 1,
         std::bind(&RobotDriverServer::_callback_target_joint_velocities, this, _1));
     subscriber_target_joint_forces_ = node->create_subscription<std_msgs::msg::Float64MultiArray>(
-        topic_prefix + "/set/target_joint_forces", 1,
+        node_prefix_ + "/set/target_joint_forces", 1,
         std::bind(&RobotDriverServer::_callback_target_joint_forces, this, _1));
     subscriber_homing_signal_ = node->create_subscription<std_msgs::msg::Int32MultiArray>(
-        topic_prefix + "/set/homing_signal", 1, std::bind(&RobotDriverServer::_callback_homing_signal, this, _1));
+        node_prefix_ + "/set/homing_signal", 1, std::bind(&RobotDriverServer::_callback_homing_signal, this, _1));
     subscriber_clear_positions_signal_ = node->create_subscription<std_msgs::msg::Int32MultiArray>(
-        topic_prefix + "/set/clear_positions_signal", 1,
+        node_prefix_ + "/set/clear_positions_signal", 1,
         std::bind(&RobotDriverServer::_callback_clear_positions_signal, this, _1));
     subscriber_watchdog_trigger_ = node->create_subscription<sas_msgs::msg::WatchdogTrigger>(
-        topic_prefix + "/set/watchdog_trigger", 1,
+        node_prefix_ + "/set/watchdog_trigger", 1,
         std::bind(&RobotDriverServer::_callback_watchdog_trigger_state, this, _1));
     subscriber_shutdown_signal_ = node->create_subscription<sas_msgs::msg::Bool>(
-        topic_prefix + "/set/shutdown", 1, std::bind(&RobotDriverServer::_callback_shutdown_signal_, this, _1));
+        node_prefix_ + "/set/shutdown", 1, std::bind(&RobotDriverServer::_callback_shutdown_signal_, this, _1));
 }
 
 Eigen::VectorXd RobotDriverServer::get_target_joint_positions() const

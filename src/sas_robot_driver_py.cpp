@@ -75,7 +75,8 @@ PYBIND11_MODULE(_sas_robot_driver, m)
         .def("get_topic_prefix", &RDC::get_topic_prefix);
 
     py::class_<RDS>(m, "RobotDriverServer")
-        .def(py::init<const std::shared_ptr<rclcpp::Node>&, const std::string&>())
+        .def(py::init<const std::shared_ptr<rclcpp::Node>&, const std::string&>(), py::arg("node"),
+             py::arg("topic_prefix") = "GET_FROM_NODE")
         .def("get_target_joint_positions", &RDS::get_target_joint_positions)
         .def("get_target_joint_velocities", &RDS::get_target_joint_velocities)
         .def("get_target_joint_forces", &RDS::get_target_joint_forces)
