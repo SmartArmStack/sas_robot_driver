@@ -60,7 +60,7 @@ struct RobotDriverROSConfiguration
     /// Control thread sampling time in seconds.
     double thread_sampling_time_sec;
 
-    /// Watchdog period in seconds. If <= 0 the watchdog may be considered disabled.
+    /// Not used. The watchdog starts with the first trigger of a client, which also sets its period.
     double watchdog_period_in_seconds;
 
     /// Joint position minimum limits (q_min.size() == number of joints).

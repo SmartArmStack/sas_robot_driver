@@ -58,7 +58,9 @@ RobotDriverROS::RobotDriverROS(std::shared_ptr<rclcpp::Node>& node, const std::s
       robot_driver_(robot_driver),
       clock_(configuration.thread_sampling_time_sec),
       robot_driver_server_(node, configuration_.robot_driver_provider_prefix),
-      watchdog_started_{false}
+      watchdog_started_{false},
+      watchdog_period_in_seconds_{0.0},
+      watchdog_maximum_acceptable_delay_in_seconds_{0.0}
 {
 }
 
@@ -72,7 +74,9 @@ RobotDriverROS::RobotDriverROS(std::shared_ptr<rclcpp::Node>& node, const std::s
       robot_driver_(robot_driver),
       clock_(configuration.thread_sampling_time_sec),
       robot_driver_server_(node, configuration_.robot_driver_provider_prefix),
-      watchdog_started_{false}
+      watchdog_started_{false},
+      watchdog_period_in_seconds_{0.0},
+      watchdog_maximum_acceptable_delay_in_seconds_{0.0}
 {
 }
 
@@ -149,6 +153,12 @@ int RobotDriverROS::control_loop()
                         std::chrono::duration<double>(watchdog_period_in_seconds_));
                     watchdog_started_ = true;
                     robot_driver_->watchdog_set_maximum_acceptable_delay(watchdog_maximum_acceptable_delay_in_seconds_);
+
+                    // The watchdog thread compares the last trigger with the current time as soon as it starts, so
+                    // the driver needs this trigger first.
+                    robot_driver_->watchdog_trigger(robot_driver_server_.get_watchdog_time_point_from_the_client(),
+                                                    robot_driver_server_.get_watchdog_time_point_from_the_server(),
+                                                    robot_driver_server_.get_watchdog_trigger_status());
 
                     //-----------------------------------------------------------------------------------------/
                     robot_driver_->watchdog_start(period);
