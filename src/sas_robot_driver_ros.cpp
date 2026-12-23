@@ -115,8 +115,15 @@ int RobotDriverROS::control_loop()
                 {
                     robot_driver_->set_target_joint_velocities(robot_driver_server_.get_target_joint_velocities());
                 }
+                catch (const std::exception& e)
+                {
+                    // Many drivers have no such mode, so this does not end the loop
+                    RCLCPP_WARN_STREAM_ONCE(node_->get_logger(),
+                                            "::The target joint velocities are not used: " << e.what());
+                }
                 catch (...)
                 {
+                    RCLCPP_WARN_STREAM_ONCE(node_->get_logger(), "::The target joint velocities are not used.");
                 }
             }
             if (robot_driver_server_.is_enabled(RobotDriver::Functionality::ForceControl))
@@ -125,8 +132,15 @@ int RobotDriverROS::control_loop()
                 {
                     robot_driver_->set_target_joint_torques(robot_driver_server_.get_target_joint_forces());
                 }
+                catch (const std::exception& e)
+                {
+                    // Many drivers have no such mode, so this does not end the loop
+                    RCLCPP_WARN_STREAM_ONCE(node_->get_logger(),
+                                            "::The target joint forces are not used: " << e.what());
+                }
                 catch (...)
                 {
+                    RCLCPP_WARN_STREAM_ONCE(node_->get_logger(), "::The target joint forces are not used.");
                 }
             }
             if (robot_driver_server_.is_enabled(RobotDriver::Functionality::Watchdog))

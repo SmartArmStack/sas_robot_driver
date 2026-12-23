@@ -446,6 +446,7 @@ TEST_F(ControlLoopTest, ConnectsTheDriverToTheTopics)
 TEST_F(ControlLoopTest, WorksWithADriverThatOnlyHasPositions)
 {
     driver_->velocities_and_torques_are_supported = false;
+    testing::internal::CaptureStderr();
     start();
 
     EXPECT_TRUE(wait_until(
@@ -460,6 +461,18 @@ TEST_F(ControlLoopTest, WorksWithADriverThatOnlyHasPositions)
     EXPECT_FALSE(client_.is_enabled(Functionality::VelocityControl));
     EXPECT_FALSE(client_.is_enabled(Functionality::ForceControl));
     EXPECT_FALSE(finished_);
+
+    // Each warning comes once, and not in every iteration
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    signaler_->shutdown();
+    thread_.join();
+    const std::string log = testing::internal::GetCapturedStderr();
+    for (const std::string warning :
+         {"The target joint velocities are not used", "The target joint forces are not used"})
+    {
+        EXPECT_NE(log.find(warning), std::string::npos) << log;
+        EXPECT_EQ(log.find(warning), log.rfind(warning)) << log;
+    }
 }
 
 TEST_F(ControlLoopTest, EndsWhenTheRobotIsNotThere)
