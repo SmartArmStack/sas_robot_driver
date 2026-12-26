@@ -59,6 +59,7 @@ public:
     /**
      * @brief Flags used to blacklist client modes when constructing the client.
      */
+    // NOLINTNEXTLINE(performance-enum-size): a smaller type would break programs built with earlier versions.
     enum class MODE_BLACKLIST_FLAG
     {
         JOINT_CONTROL = 0,
@@ -70,7 +71,7 @@ private:
     std::shared_ptr<rclcpp::Node> node_;
 
     std::vector<MODE_BLACKLIST_FLAG> blacklisted_modes_;
-    std::atomic_bool enabled_;
+    [[maybe_unused]] std::atomic_bool enabled_{};  // Not used. Kept, so that the size of the class stays the same.
     std::string topic_prefix_;
 
     rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr subscriber_joint_states_;
@@ -108,7 +109,7 @@ public:
      * @param topic_prefix Topic prefix used to compose topic/service names. Defaults to "GET_FROM_NODE".
      * @param blacklisted_modes Optional list of modes to blacklist/disable on the client side.
      */
-    RobotDriverClient(const std::shared_ptr<rclcpp::Node>& node, const std::string topic_prefix = "GET_FROM_NODE",
+    RobotDriverClient(const std::shared_ptr<rclcpp::Node>& node, std::string topic_prefix = "GET_FROM_NODE",
                       const std::vector<MODE_BLACKLIST_FLAG>& blacklisted_modes = std::vector<MODE_BLACKLIST_FLAG>{});
 
     /**
@@ -166,35 +167,35 @@ public:
      *
      * @return Eigen::VectorXd Joint positions vector.
      */
-    Eigen::VectorXd get_joint_positions() const;
+    [[nodiscard]] Eigen::VectorXd get_joint_positions() const;
 
     /**
      * @brief Get the last received joint velocities.
      *
      * @return Eigen::VectorXd Joint velocities vector.
      */
-    Eigen::VectorXd get_joint_velocities() const;
+    [[nodiscard]] Eigen::VectorXd get_joint_velocities() const;
 
     /**
      * @brief Get the last received joint forces.
      *
      * @return Eigen::VectorXd Joint forces vector.
      */
-    Eigen::VectorXd get_joint_forces() const;
+    [[nodiscard]] Eigen::VectorXd get_joint_forces() const;
 
     /**
      * @brief Retrieve the joint limits as a tuple (min, max).
      *
      * @return std::tuple<Eigen::VectorXd, Eigen::VectorXd> Pair of vectors (min_limits, max_limits).
      */
-    std::tuple<Eigen::VectorXd, Eigen::VectorXd> get_joint_limits() const;
+    [[nodiscard]] std::tuple<Eigen::VectorXd, Eigen::VectorXd> get_joint_limits() const;
 
     /**
      * @brief Get the last received home states vector.
      *
      * @return Eigen::VectorXi Home states per joint.
      */
-    Eigen::VectorXi get_home_states() const;
+    [[nodiscard]] Eigen::VectorXi get_home_states() const;
 
     /**
      * @brief Check whether the client is enabled for a given functionality.
@@ -202,7 +203,7 @@ public:
      * @param supported_functionality The functionality to check (default: PositionControl).
      * @return true if enabled, false otherwise.
      */
-    bool is_enabled(
+    [[nodiscard]] bool is_enabled(
         const RobotDriver::Functionality& supported_functionality = RobotDriver::Functionality::PositionControl) const;
 
     /**
@@ -210,7 +211,7 @@ public:
      *
      * @return std::string Topic prefix used by this client.
      */
-    std::string get_topic_prefix() const;
+    [[nodiscard]] std::string get_topic_prefix() const;
 };
 
 }  // namespace sas

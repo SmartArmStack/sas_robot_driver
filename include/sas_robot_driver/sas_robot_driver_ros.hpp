@@ -58,10 +58,10 @@ struct RobotDriverROSConfiguration
     std::string robot_driver_provider_prefix;
 
     /// Control thread sampling time in seconds.
-    double thread_sampling_time_sec;
+    double thread_sampling_time_sec{};
 
     /// Not used. The watchdog starts with the first trigger of a client, which also sets its period.
-    double watchdog_period_in_seconds;
+    double watchdog_period_in_seconds{};
 
     /// Joint position minimum limits (q_min.size() == number of joints).
     std::vector<double> q_min;
@@ -83,7 +83,7 @@ private:
     std::shared_ptr<rclcpp::Node> node_;
 
     RobotDriverROSConfiguration configuration_;
-    std::atomic_bool* kill_this_node_;  //Deprecated
+    [[maybe_unused]] std::atomic_bool* kill_this_node_;  //Deprecated
     std::shared_ptr<ShutdownSignaler> shutdown_signaler_;
     std::shared_ptr<RobotDriver> robot_driver_;
     Clock clock_;
@@ -91,7 +91,7 @@ private:
     bool watchdog_started_;
     double watchdog_period_in_seconds_;
     double watchdog_maximum_acceptable_delay_in_seconds_;
-    bool _should_shutdown() const;
+    [[nodiscard]] bool _should_shutdown() const;
 
 public:
     RobotDriverROS(const RobotDriverROS&) = delete;

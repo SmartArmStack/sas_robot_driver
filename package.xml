@@ -18,6 +18,11 @@
   <depend>sas_core</depend>
   <depend>sas_conversions</depend>
   <depend>sas_msgs</depend>
+  <!-- Linked in CMakeLists.txt by sas_robot_driver_ros_composer_node. It comes
+       from the DQ Robotics PPA. The key is not in the stock rosdep index; the
+       SmartArmStack release tooling maps it to the real package
+       (SmartArmStack/smart_arm_stack_ROS2, jazzy/rosdep_sas_lgpl.yaml). -->
+  <depend>libdqrobotics-interface-json11</depend>
 
   <exec_depend>ament_index_python</exec_depend>
   <exec_depend>launch</exec_depend>

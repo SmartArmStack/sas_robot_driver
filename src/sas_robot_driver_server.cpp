@@ -32,7 +32,6 @@
 #include <sas_robot_driver/sas_robot_driver_server.hpp>
 #include <sas_conversions/sas_conversions.hpp>
 #include <sas_common/sas_common.hpp>
-using std::placeholders::_1;
 
 namespace sas
 {
@@ -41,7 +40,7 @@ void RobotDriverServer::_callback_shutdown_signal_(const sas_msgs::msg::Bool& ms
 {
     // Only update this member if it was never set to true.
     // In other words, the driver is shut down if at least one received message is true.
-    if (shutdown_signal_ == false)
+    if (!shutdown_signal_)
         shutdown_signal_ = msg.data;
 }
 
@@ -129,10 +128,10 @@ void RobotDriverServer::_callback_watchdog_trigger_state(const sas_msgs::msg::Wa
     time_point_from_the_server_ = std::chrono::system_clock::now();
 }
 
-RobotDriverServer::RobotDriverServer(const std::shared_ptr<rclcpp::Node>& node, const std::string& topic_prefix)
+RobotDriverServer::RobotDriverServer(const std::shared_ptr<rclcpp::Node>& node, const std::string& node_prefix)
     : sas::Object("sas::RobotDriverServer"),
       node_(node),
-      node_prefix_(topic_prefix == "GET_FROM_NODE" ? node->get_name() : topic_prefix),
+      node_prefix_(node_prefix == "GET_FROM_NODE" ? node->get_name() : node_prefix),
       currently_active_functionality_(RobotDriver::Functionality::None),
       shutdown_signal_{false},
       watchdog_trigger_status_{false},
@@ -153,51 +152,48 @@ RobotDriverServer::RobotDriverServer(const std::shared_ptr<rclcpp::Node>& node, 
 
     subscriber_target_joint_positions_ = node->create_subscription<std_msgs::msg::Float64MultiArray>(
         node_prefix_ + "/set/target_joint_positions", 1,
-        std::bind(&RobotDriverServer::_callback_target_joint_positions, this, _1));
+        [this](const std_msgs::msg::Float64MultiArray& msg) { _callback_target_joint_positions(msg); });
     subscriber_target_joint_velocities_ = node->create_subscription<std_msgs::msg::Float64MultiArray>(
         node_prefix_ + "/set/target_joint_velocities", 1,
-        std::bind(&RobotDriverServer::_callback_target_joint_velocities, this, _1));
+        [this](const std_msgs::msg::Float64MultiArray& msg) { _callback_target_joint_velocities(msg); });
     subscriber_target_joint_forces_ = node->create_subscription<std_msgs::msg::Float64MultiArray>(
         node_prefix_ + "/set/target_joint_forces", 1,
-        std::bind(&RobotDriverServer::_callback_target_joint_forces, this, _1));
+        [this](const std_msgs::msg::Float64MultiArray& msg) { _callback_target_joint_forces(msg); });
     subscriber_homing_signal_ = node->create_subscription<std_msgs::msg::Int32MultiArray>(
-        node_prefix_ + "/set/homing_signal", 1, std::bind(&RobotDriverServer::_callback_homing_signal, this, _1));
+        node_prefix_ + "/set/homing_signal", 1,
+        [this](const std_msgs::msg::Int32MultiArray& msg) { _callback_homing_signal(msg); });
     subscriber_clear_positions_signal_ = node->create_subscription<std_msgs::msg::Int32MultiArray>(
         node_prefix_ + "/set/clear_positions_signal", 1,
-        std::bind(&RobotDriverServer::_callback_clear_positions_signal, this, _1));
+        [this](const std_msgs::msg::Int32MultiArray& msg) { _callback_clear_positions_signal(msg); });
     subscriber_watchdog_trigger_ = node->create_subscription<sas_msgs::msg::WatchdogTrigger>(
         node_prefix_ + "/set/watchdog_trigger", 1,
-        std::bind(&RobotDriverServer::_callback_watchdog_trigger_state, this, _1));
+        [this](const sas_msgs::msg::WatchdogTrigger& msg) { _callback_watchdog_trigger_state(msg); });
     subscriber_shutdown_signal_ = node->create_subscription<sas_msgs::msg::Bool>(
-        node_prefix_ + "/set/shutdown", 1, std::bind(&RobotDriverServer::_callback_shutdown_signal_, this, _1));
+        node_prefix_ + "/set/shutdown", 1, [this](const sas_msgs::msg::Bool& msg) { _callback_shutdown_signal_(msg); });
 }
 
 Eigen::VectorXd RobotDriverServer::get_target_joint_positions() const
 {
     if (is_enabled(RobotDriver::Functionality::PositionControl))
         return target_joint_positions_;
-    else
-        throw std::runtime_error(
-            node_prefix_ + "::RobotDriverProvider::get_target_joint_positions() trying to get an uninitialized vector");
+    throw std::runtime_error(
+        node_prefix_ + "::RobotDriverProvider::get_target_joint_positions() trying to get an uninitialized vector");
 }
 
 Eigen::VectorXd RobotDriverServer::get_target_joint_velocities() const
 {
     if (is_enabled(RobotDriver::Functionality::VelocityControl))
         return target_joint_velocities_;
-    else
-        throw std::runtime_error(
-            node_prefix_ +
-            "::RobotDriverProvider::get_target_joint_velocities() trying to get an uninitialized vector");
+    throw std::runtime_error(
+        node_prefix_ + "::RobotDriverProvider::get_target_joint_velocities() trying to get an uninitialized vector");
 }
 
 Eigen::VectorXd RobotDriverServer::get_target_joint_forces() const
 {
     if (is_enabled(RobotDriver::Functionality::ForceControl))
         return target_joint_forces_;
-    else
-        throw std::runtime_error(
-            node_prefix_ + "::RobotDriverProvider::get_target_joint_forces() trying to get an uninitialized vector");
+    throw std::runtime_error(node_prefix_ +
+                             "::RobotDriverProvider::get_target_joint_forces() trying to get an uninitialized vector");
 }
 
 /**
@@ -208,9 +204,8 @@ Eigen::VectorXi RobotDriverServer::get_homing_signal() const
 {
     if (is_enabled(RobotDriver::Functionality::Homing))
         return homing_signal_;
-    else
-        throw std::runtime_error(node_prefix_ +
-                                 "::RobotDriverProvider::get_homing_signal() trying to get an uninitialized vector");
+    throw std::runtime_error(node_prefix_ +
+                             "::RobotDriverProvider::get_homing_signal() trying to get an uninitialized vector");
 }
 
 /**
@@ -225,9 +220,8 @@ Eigen::VectorXi RobotDriverServer::get_clear_positions_signal()
         clear_positions_signal_ = Eigen::VectorXi::Zero(return_value.size());
         return return_value;
     }
-    else
-        throw std::runtime_error(
-            node_prefix_ + "::RobotDriverProvider::get_clear_positions_signal() trying to get an uninitialized vector");
+    throw std::runtime_error(
+        node_prefix_ + "::RobotDriverProvider::get_clear_positions_signal() trying to get an uninitialized vector");
 }
 
 RobotDriver::Functionality RobotDriverServer::get_currently_active_functionality() const
@@ -305,10 +299,9 @@ RobotDriverServer::get_watchdog_time_point_from_the_client() const
 {
     if (is_enabled(RobotDriver::Functionality::Watchdog))
         return time_point_from_the_client_;
-    else
-        throw std::runtime_error(
-            node_prefix_ +
-            "::RobotDriverServer::get_watchdog_trigger_time_point()::trying to get Watchdog data but uninitialized.");
+    throw std::runtime_error(
+        node_prefix_ +
+        "::RobotDriverServer::get_watchdog_trigger_time_point()::trying to get Watchdog data but uninitialized.");
 }
 
 /**
@@ -321,10 +314,9 @@ RobotDriverServer::get_watchdog_time_point_from_the_server() const
 {
     if (is_enabled(RobotDriver::Functionality::Watchdog))
         return time_point_from_the_server_;
-    else
-        throw std::runtime_error(node_prefix_ +
-                                 "::RobotDriverServer::get_watchdog_trigger_time_point_when_received()::trying to get "
-                                 "Watchdog data but uninitialized.");
+    throw std::runtime_error(node_prefix_ +
+                             "::RobotDriverServer::get_watchdog_trigger_time_point_when_received()::trying to get "
+                             "Watchdog data but uninitialized.");
 }
 
 /**
@@ -335,10 +327,9 @@ bool RobotDriverServer::get_watchdog_trigger_status() const
 {
     if (is_enabled(RobotDriver::Functionality::Watchdog))
         return watchdog_trigger_status_;
-    else
-        throw std::runtime_error(
-            node_prefix_ +
-            "::RobotDriverInterface::get_watchdog_trigger_status()::trying to get Watchdog data but uninitialized.");
+    throw std::runtime_error(
+        node_prefix_ +
+        "::RobotDriverInterface::get_watchdog_trigger_status()::trying to get Watchdog data but uninitialized.");
 }
 
 /**

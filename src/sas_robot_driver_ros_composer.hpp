@@ -40,7 +40,7 @@ namespace sas
 struct RobotDriverROSComposerConfiguration
 {
     std::vector<std::string> robot_driver_client_names;
-    bool override_joint_limits_with_robot_parameter_file;
+    bool override_joint_limits_with_robot_parameter_file{};
     std::string robot_parameter_file_path;
 };
 
@@ -52,10 +52,10 @@ protected:
     RobotDriverROSComposerConfiguration configuration_;
     std::vector<std::unique_ptr<sas::RobotDriverClient>> robot_driver_clients_;
 
+public:
     RobotDriverROSComposer() = delete;
     RobotDriverROSComposer(const RobotDriverROSComposer&) = delete;
 
-public:
     RobotDriverROSComposer(const RobotDriverROSComposerConfiguration& configuration,
                            std::shared_ptr<rclcpp::Node>& node,
                            const std::shared_ptr<marinholab::sas::core::ShutdownSignaler>& shutdown_signaler);
@@ -71,6 +71,6 @@ public:
     void initialize() override;
     void deinitialize() override;
 
-    ~RobotDriverROSComposer();
+    ~RobotDriverROSComposer() override;
 };
 }  // namespace sas
