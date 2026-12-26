@@ -113,7 +113,7 @@ public:
      * @throws std::runtime_error if the server is not enabled for PositionControl
      *         or the requested vector is uninitialized.
      */
-    Eigen::VectorXd get_target_joint_positions() const;
+    [[nodiscard]] Eigen::VectorXd get_target_joint_positions() const;
 
     /**
      * @brief Get the most recent target joint velocities received from clients.
@@ -122,7 +122,7 @@ public:
      * @throws std::runtime_error if the server is not enabled for VelocityControl
      *         or the requested vector is uninitialized.
      */
-    Eigen::VectorXd get_target_joint_velocities() const;
+    [[nodiscard]] Eigen::VectorXd get_target_joint_velocities() const;
 
     /**
      * @brief Get the most recent target joint forces received from clients.
@@ -131,7 +131,7 @@ public:
      * @throws std::runtime_error if the server is not enabled for ForceControl
      *         or the requested vector is uninitialized.
      */
-    Eigen::VectorXd get_target_joint_forces() const;
+    [[nodiscard]] Eigen::VectorXd get_target_joint_forces() const;
 
     /**
      * @brief Get the last received homing signal vector.
@@ -140,7 +140,7 @@ public:
      * @throws std::runtime_error if the server is not enabled for Homing
      *         or the homing vector is uninitialized.
      */
-    Eigen::VectorXi get_homing_signal() const;
+    [[nodiscard]] Eigen::VectorXi get_homing_signal() const;
 
     /**
      * @brief Get the last received clear positions signal vector.
@@ -156,7 +156,7 @@ public:
      *
      * @return RobotDriver::Functionality Currently active functionality.
      */
-    RobotDriver::Functionality get_currently_active_functionality() const;
+    [[nodiscard]] RobotDriver::Functionality get_currently_active_functionality() const;
 
     /**
      * @brief Check whether the server supports and is enabled for a functionality.
@@ -165,7 +165,7 @@ public:
      * @return true if supported and enabled, false otherwise.
      * @throws std::runtime_error if an unknown or unsupported functionality value is provided.
      */
-    bool is_enabled(
+    [[nodiscard]] bool is_enabled(
         const RobotDriver::Functionality& supported_functionality = RobotDriver::Functionality::PositionControl) const;
 
     /**
@@ -198,7 +198,7 @@ public:
      * @return std::chrono::time_point Time point from the client.
      * @throws std::runtime_error if the watchdog functionality is not enabled or data is uninitialized.
      */
-    std::chrono::time_point<std::chrono::system_clock, std::chrono::nanoseconds>
+    [[nodiscard]] std::chrono::time_point<std::chrono::system_clock, std::chrono::nanoseconds>
     get_watchdog_time_point_from_the_client() const;
 
     /**
@@ -207,7 +207,7 @@ public:
      * @return std::chrono::time_point Time point from the server.
      * @throws std::runtime_error if the watchdog functionality is not enabled or data is uninitialized.
      */
-    std::chrono::time_point<std::chrono::system_clock, std::chrono::nanoseconds>
+    [[nodiscard]] std::chrono::time_point<std::chrono::system_clock, std::chrono::nanoseconds>
     get_watchdog_time_point_from_the_server() const;
 
     /**
@@ -216,35 +216,35 @@ public:
      * @return true if watchdog trigger is active, false otherwise.
      * @throws std::runtime_error if the watchdog functionality is not enabled or data is uninitialized.
      */
-    bool get_watchdog_trigger_status() const;
+    [[nodiscard]] bool get_watchdog_trigger_status() const;
 
     /**
      * @brief Query whether the watchdog is enabled on the server.
      *
      * @return true if enabled, false otherwise.
      */
-    bool is_watchdog_enabled() const;
+    [[nodiscard]] bool is_watchdog_enabled() const;
 
     /**
      * @brief Get the configured watchdog period in seconds.
      *
      * @return double Watchdog period in seconds, or 0 before the first watchdog trigger.
      */
-    double get_watchdog_period() const;
+    [[nodiscard]] double get_watchdog_period() const;
 
     /**
      * @brief Get the configured maximum acceptable delay for the watchdog in seconds.
      *
      * @return double Maximum acceptable delay in seconds, or 0 before the first watchdog trigger.
      */
-    double get_watchdog_maximum_acceptable_delay() const;
+    [[nodiscard]] double get_watchdog_maximum_acceptable_delay() const;
 
     /**
      * @brief Get the current shutdown signal state as last received from clients.
      *
      * @return true if a shutdown signal was received, false otherwise.
      */
-    bool get_shutdown_signal() const;
+    [[nodiscard]] bool get_shutdown_signal() const;
 };
 
 }  // namespace sas

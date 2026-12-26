@@ -26,12 +26,13 @@
 #include <sas_common/sas_common.hpp>
 #include "sas_robot_driver_ros_composer.hpp"
 #include <sas_robot_driver/sas_robot_driver_ros.hpp>
-using namespace sas;
 
 /*********************************************
  * SIGNAL HANDLER
  * *******************************************/
-#include <signal.h>
+#include <csignal>
+// The signal handler can only reach a global variable.
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 static std::atomic_bool kill_this_process(false);
 void sig_int_handler(int)
 {
@@ -51,17 +52,17 @@ int main(int argc, char** argv)
     try
     {
         RCLCPP_INFO_STREAM_ONCE(node->get_logger(), "::Loading parameters from parameter server.");
-        RobotDriverROSComposerConfiguration robot_driver_ros_composer_configuration;
+        sas::RobotDriverROSComposerConfiguration robot_driver_ros_composer_configuration;
 
-        get_ros_parameter(node, "robot_driver_client_names",
-                          robot_driver_ros_composer_configuration.robot_driver_client_names);
+        sas::get_ros_parameter(node, "robot_driver_client_names",
+                               robot_driver_ros_composer_configuration.robot_driver_client_names);
 
-        get_ros_parameter(node, "override_joint_limits_with_robot_parameter_file",
-                          robot_driver_ros_composer_configuration.override_joint_limits_with_robot_parameter_file);
+        sas::get_ros_parameter(node, "override_joint_limits_with_robot_parameter_file",
+                               robot_driver_ros_composer_configuration.override_joint_limits_with_robot_parameter_file);
         if (robot_driver_ros_composer_configuration.override_joint_limits_with_robot_parameter_file)
         {
-            get_ros_parameter(node, "robot_parameter_file_path",
-                              robot_driver_ros_composer_configuration.robot_parameter_file_path);
+            sas::get_ros_parameter(node, "robot_parameter_file_path",
+                                   robot_driver_ros_composer_configuration.robot_parameter_file_path);
             RCLCPP_INFO_STREAM_ONCE(
                 node->get_logger(),
                 "::Overriding joint limits with " + robot_driver_ros_composer_configuration.robot_parameter_file_path);
@@ -69,8 +70,9 @@ int main(int argc, char** argv)
         else
             RCLCPP_INFO_STREAM_ONCE(node->get_logger(), "::Concatenating the joint limits from each robot.");
 
-        RobotDriverROSConfiguration robot_driver_ros_configuration;
-        get_ros_parameter(node, "thread_sampling_time_sec", robot_driver_ros_configuration.thread_sampling_time_sec);
+        sas::RobotDriverROSConfiguration robot_driver_ros_configuration;
+        sas::get_ros_parameter(node, "thread_sampling_time_sec",
+                               robot_driver_ros_configuration.thread_sampling_time_sec);
 
         robot_driver_ros_configuration.robot_driver_provider_prefix = node->get_name();
         RCLCPP_INFO_STREAM_ONCE(node->get_logger(), "::Parameters OK.");

@@ -28,9 +28,10 @@
 #include <sas_robot_driver/sas_robot_driver_client.hpp>
 #include <dqrobotics/utils/DQ_Math.h>
 
-using namespace DQ_robotics;
-
-#include <signal.h>
+#include <csignal>
+#include <cmath>
+// The signal handler can only reach a global variable.
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 static std::atomic_bool kill_this_process(false);
 void sig_int_handler(int)
 {
@@ -45,13 +46,13 @@ int main(int argc, char** argv)
     rclcpp::init(argc, argv, rclcpp::InitOptions(), rclcpp::SignalHandlerOptions::None);
     auto node = std::make_shared<rclcpp::Node>("sas_robot_watchdog_commander_node");
 
-    double thread_sampling_time_sec;
+    double thread_sampling_time_sec = NAN;
     sas::get_ros_parameter(node, "thread_sampling_time_sec", thread_sampling_time_sec);
 
-    double period;
+    double period = NAN;
     sas::get_ros_parameter(node, "watchdog_period", period);
 
-    double maximum_acceptable_delay;
+    double maximum_acceptable_delay = NAN;
     sas::get_ros_parameter(node, "watchdog_maximum_acceptable_delay", maximum_acceptable_delay);
 
     std::string robot_name;
@@ -65,7 +66,7 @@ int main(int argc, char** argv)
     // This client is not allowed to command the robot joints. To achieve this behaviour,
     // we blacklist the JOINT_CONTROL mode.
     using MODE_BLACKLIST_FLAG = sas::RobotDriverClient::MODE_BLACKLIST_FLAG;
-    std::vector<MODE_BLACKLIST_FLAG> blacklist_mode = {MODE_BLACKLIST_FLAG::JOINT_CONTROL};
+    const std::vector<MODE_BLACKLIST_FLAG> blacklist_mode = {MODE_BLACKLIST_FLAG::JOINT_CONTROL};
     sas::RobotDriverClient rdi(node, robot_name, blacklist_mode);
 
     sas::Clock clock{thread_sampling_time_sec};

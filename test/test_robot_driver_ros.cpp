@@ -324,9 +324,9 @@ TEST_F(RobotDriverTest, WatchdogTriggerRoundTrip)
     EXPECT_FALSE(server.is_enabled(Functionality::Watchdog));
     EXPECT_EQ(server.get_watchdog_period(), 0.0);
     EXPECT_EQ(server.get_watchdog_maximum_acceptable_delay(), 0.0);
-    EXPECT_THROW(server.get_watchdog_trigger_status(), std::runtime_error);
-    EXPECT_THROW(server.get_watchdog_time_point_from_the_client(), std::runtime_error);
-    EXPECT_THROW(server.get_watchdog_time_point_from_the_server(), std::runtime_error);
+    EXPECT_THROW(static_cast<void>(server.get_watchdog_trigger_status()), std::runtime_error);
+    EXPECT_THROW(static_cast<void>(server.get_watchdog_time_point_from_the_client()), std::runtime_error);
+    EXPECT_THROW(static_cast<void>(server.get_watchdog_time_point_from_the_server()), std::runtime_error);
 
     for (const bool status : {true, false})
     {
@@ -390,7 +390,7 @@ TEST_F(RobotDriverTest, BlacklistedModesAreRefused)
     EXPECT_EQ(monitor_node->count_subscribers(prefix_ + "_unseen/get/joint_states"), 0u);
     EXPECT_NO_THROW(without_monitoring.send_target_joint_positions(q));
     EXPECT_FALSE(without_monitoring.is_enabled());
-    EXPECT_THROW(without_monitoring.get_joint_positions(), std::runtime_error);
+    EXPECT_THROW(static_cast<void>(without_monitoring.get_joint_positions()), std::runtime_error);
 }
 
 /***************************************************************

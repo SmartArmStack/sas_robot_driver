@@ -214,6 +214,7 @@ int RobotDriverROS::control_loop()
                                                     robot_driver_server_.get_watchdog_time_point_from_the_server(),
                                                     robot_driver_server_.get_watchdog_trigger_status());
                 }
+                // NOLINTNEXTLINE(bugprone-empty-catch): there is nothing to pass on before the first trigger of a client.
                 catch (...)
                 {
                 }
@@ -252,6 +253,7 @@ int RobotDriverROS::control_loop()
             {
                 joint_velocities = robot_driver_->get_joint_velocities();
             }
+            // NOLINTNEXTLINE(bugprone-empty-catch): not every robot has them.
             catch (...)
             {
             }
@@ -260,6 +262,7 @@ int RobotDriverROS::control_loop()
             {
                 joint_torques = robot_driver_->get_joint_torques();
             }
+            // NOLINTNEXTLINE(bugprone-empty-catch): not every robot has them.
             catch (...)
             {
             }

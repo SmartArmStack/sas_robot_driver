@@ -31,7 +31,6 @@
 #include <sas_robot_driver/sas_robot_driver_client.hpp>
 #include <sas_conversions/sas_conversions.hpp>
 #include <sas_common/sas_common.hpp>
-using std::placeholders::_1;
 
 namespace sas
 {
@@ -86,6 +85,8 @@ bool mode_in_blacklist(const RobotDriverClient::MODE_BLACKLIST_FLAG& mode,
     return std::count(list_of_flags.begin(), list_of_flags.end(), mode) > 0;
 }
 
+// By value, so that programs built with earlier versions still find it.
+// NOLINTNEXTLINE(performance-unnecessary-value-param)
 RobotDriverClient::RobotDriverClient(const std::shared_ptr<rclcpp::Node>& node, const std::string topic_prefix,
                                      const std::vector<MODE_BLACKLIST_FLAG>& blacklisted_modes)
     : sas::Object("sas::RobotDriverClient"),
@@ -118,15 +119,17 @@ RobotDriverClient::RobotDriverClient(const std::shared_ptr<rclcpp::Node>& node, 
     if (!mode_in_blacklist(MODE_BLACKLIST_FLAG::JOINT_MONITORING, blacklisted_modes_))
     {
         subscriber_joint_states_ = node->create_subscription<sensor_msgs::msg::JointState>(
-            topic_prefix_ + "/get/joint_states", 1, std::bind(&RobotDriverClient::_callback_joint_states, this, _1));
+            topic_prefix_ + "/get/joint_states", 1,
+            [this](const sensor_msgs::msg::JointState& msg) { _callback_joint_states(msg); });
         subscriber_joint_limits_min_ = node->create_subscription<std_msgs::msg::Float64MultiArray>(
             topic_prefix_ + "/get/joint_positions_min", 1,
-            std::bind(&RobotDriverClient::_callback_joint_limits_min, this, _1));
+            [this](const std_msgs::msg::Float64MultiArray& msg) { _callback_joint_limits_min(msg); });
         subscriber_joint_limits_max_ = node->create_subscription<std_msgs::msg::Float64MultiArray>(
             topic_prefix_ + "/get/joint_positions_max", 1,
-            std::bind(&RobotDriverClient::_callback_joint_limits_max, this, _1));
+            [this](const std_msgs::msg::Float64MultiArray& msg) { _callback_joint_limits_max(msg); });
         subscriber_home_state_ = node->create_subscription<std_msgs::msg::Int32MultiArray>(
-            topic_prefix_ + "/get/home_states", 1, std::bind(&RobotDriverClient::_callback_home_states, this, _1));
+            topic_prefix_ + "/get/home_states", 1,
+            [this](const std_msgs::msg::Int32MultiArray& msg) { _callback_home_states(msg); });
     }
     // All client types can shut down the server.
     publisher_shutdown_signal_ = node->create_publisher<sas_msgs::msg::Bool>(topic_prefix_ + "/set/shutdown", 1);
@@ -156,12 +159,12 @@ void RobotDriverClient::send_target_joint_velocities(const Eigen::VectorXd& targ
         throw std::runtime_error("RobotDriverClient::" + std::string(__FUNCTION__) + "::This method is blacklisted");
 }
 
-void RobotDriverClient::send_target_joint_forces(const Eigen::VectorXd& target_joint_efforts)
+void RobotDriverClient::send_target_joint_forces(const Eigen::VectorXd& target_joint_forces)
 {
     if (publisher_target_joint_forces_)
     {
         std_msgs::msg::Float64MultiArray ros_msg;
-        ros_msg.data = vectorxd_to_std_vector_double(target_joint_efforts);
+        ros_msg.data = vectorxd_to_std_vector_double(target_joint_forces);
         publisher_target_joint_forces_->publish(ros_msg);
     }
     else
@@ -200,6 +203,7 @@ void RobotDriverClient::send_clear_positions_signal(const Eigen::VectorXi& clear
  *                                  registered by the server. This delay could be related to unsynchronised clocks between different computers
  *                                  or network delays.
  */
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 void RobotDriverClient::send_watchdog_trigger(const bool& watchdog_trigger_status, const double& period_in_seconds,
                                               const double& maximum_acceptable_delay)
 {
@@ -231,30 +235,26 @@ Eigen::VectorXd RobotDriverClient::get_joint_positions() const
 {
     if (is_enabled())
         return joint_positions_;
-    else
-        throw std::runtime_error(
-            topic_prefix_ +
-            "::RobotDriverInterface::get_joint_positions()::trying to get joint positions but uninitialized.");
+    throw std::runtime_error(
+        topic_prefix_ +
+        "::RobotDriverInterface::get_joint_positions()::trying to get joint positions but uninitialized.");
 }
 
 Eigen::VectorXd RobotDriverClient::get_joint_velocities() const
 {
     if (is_enabled(RobotDriver::Functionality::VelocityControl))
         return joint_velocities_;
-    else
-        throw std::runtime_error(
-            topic_prefix_ +
-            "::RobotDriverInterface::get_joint_velocities()::trying to get joint velocities but uninitialized.");
+    throw std::runtime_error(
+        topic_prefix_ +
+        "::RobotDriverInterface::get_joint_velocities()::trying to get joint velocities but uninitialized.");
 }
 
 Eigen::VectorXd RobotDriverClient::get_joint_forces() const
 {
     if (is_enabled(RobotDriver::Functionality::ForceControl))
         return joint_forces_;
-    else
-        throw std::runtime_error(
-            topic_prefix_ +
-            "::RobotDriverInterface::get_joint_efforts()::trying to get joint efforts but uninitialized.");
+    throw std::runtime_error(
+        topic_prefix_ + "::RobotDriverInterface::get_joint_efforts()::trying to get joint efforts but uninitialized.");
 }
 
 std::tuple<Eigen::VectorXd, Eigen::VectorXd> RobotDriverClient::get_joint_limits() const
@@ -263,10 +263,8 @@ std::tuple<Eigen::VectorXd, Eigen::VectorXd> RobotDriverClient::get_joint_limits
     {
         return std::make_tuple(joint_limits_min_, joint_limits_max_);
     }
-    else
-        throw std::runtime_error(
-            topic_prefix_ +
-            "::RobotDriverInterface::get_joint_limits()::trying to get joint limits but uninitialized.");
+    throw std::runtime_error(
+        topic_prefix_ + "::RobotDriverInterface::get_joint_limits()::trying to get joint limits but uninitialized.");
 }
 
 Eigen::VectorXi RobotDriverClient::get_home_states() const
@@ -275,14 +273,13 @@ Eigen::VectorXi RobotDriverClient::get_home_states() const
     {
         return home_states_;
     }
-    else
-        throw std::runtime_error(
-            topic_prefix_ + "::RobotDriverInterface::get_home_states()::trying to get home states but uninitialized.");
+    throw std::runtime_error(topic_prefix_ +
+                             "::RobotDriverInterface::get_home_states()::trying to get home states but uninitialized.");
 }
 
-bool RobotDriverClient::is_enabled(const RobotDriver::Functionality& control_mode) const
+bool RobotDriverClient::is_enabled(const RobotDriver::Functionality& supported_functionality) const
 {
-    switch (control_mode)
+    switch (supported_functionality)
     {
         case RobotDriver::Functionality::PositionControl:
             return joint_positions_.size() > 0 && joint_limits_min_.size() > 0 && joint_limits_max_.size() > 0;

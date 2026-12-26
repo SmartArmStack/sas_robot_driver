@@ -24,11 +24,12 @@
 # 2025.07.10: Removing CoppeliaSim and moving it to sas_robot_driver_coppeliasim
 */
 #include "sas_robot_driver_ros_composer.hpp"
-#include <dqrobotics/robot_modeling/DQ_SerialManipulatorDH.h>
 #include <dqrobotics/interfaces/json11/DQ_JsonReader.h>
+#include <dqrobotics/robot_modeling/DQ_SerialManipulatorDH.h>
 #include <dqrobotics/utils/DQ_Constants.h>
-#include <sas_core/sas_core.hpp>
+#include <memory>
 #include <sas_core/sas_clock.hpp>
+#include <sas_core/sas_core.hpp>
 
 namespace sas
 {
@@ -40,14 +41,13 @@ RobotDriverROSComposer::RobotDriverROSComposer(
     for (const std::string& topic_prefix : configuration.robot_driver_client_names)
     {
         RCLCPP_INFO_STREAM(node_->get_logger(), "::Adding RobotDriverClient driver with prefix " + topic_prefix);
-        robot_driver_clients_.push_back(std::unique_ptr<RobotDriverClient>(new RobotDriverClient(node, topic_prefix)));
+        robot_driver_clients_.push_back(std::make_unique<RobotDriverClient>(node, topic_prefix));
     }
 
     if (configuration_.override_joint_limits_with_robot_parameter_file)
     {
-        DQ_robotics::DQ_SerialManipulatorDH smdh =
-            DQ_robotics::DQ_JsonReader::get_from_json<DQ_robotics::DQ_SerialManipulatorDH>(
-                configuration_.robot_parameter_file_path);
+        const auto smdh = DQ_robotics::DQ_JsonReader::get_from_json<DQ_robotics::DQ_SerialManipulatorDH>(
+            configuration_.robot_parameter_file_path);
         joint_limits_ = {smdh.get_lower_q_limit(), smdh.get_upper_q_limit()};
     }
 }
